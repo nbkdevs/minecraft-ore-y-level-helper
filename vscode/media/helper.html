@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ore Y-Level &amp; Nether Coordinate Helper</title>
+<style>
+:root{--bg:#14181f;--card:#1d232d;--line:#2d3644;--fg:#e8edf3;--mut:#9aa7b8;--acc:#43d17a;--acc2:#6aa8ff;--warn:#ffb454}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:0 0 10px;color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 14px}
+.wrap{max-width:880px;margin:0 auto;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select,button{font:inherit;color:var(--fg);background:#10141a;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input{width:104px}input.wide{width:170px}
+button{cursor:pointer;background:#25303f}button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#07140c;border-color:var(--acc);font-weight:600}
+.res{margin-top:10px;display:grid;gap:6px}
+.pill{background:#10141a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pill b{color:var(--acc2);font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}.small{font-size:12px}
+.bar{position:relative;height:26px;background:#10141a;border:1px solid var(--line);border-radius:6px;margin:10px 0 4px;overflow:hidden}
+.bar .rng{position:absolute;top:0;bottom:0;background:rgba(67,209,122,.28);border-left:2px solid var(--acc);border-right:2px solid var(--acc)}
+.bar .best{position:absolute;top:0;bottom:0;width:3px;background:var(--warn)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+td.num{font-variant-numeric:tabular-nums}
+.x{background:none;border:none;color:var(--mut);padding:0 4px}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:4px 0 10px}
+a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Ore Y-Level &amp; Nether Coordinate Helper</h1>
+<p class="sub">Convert Nether and Overworld coordinates, look up the best Y level for every ore, and keep a list of saved spots. Works offline for Minecraft Java and Bedrock.</p>
+</header>
+
+<section class="card" id="conv">
+<h2>Nether &harr; Overworld converter</h2>
+<div class="row">
+<label>Direction<select id="dir"><option value="o2n">Overworld &rarr; Nether (÷ 8)</option><option value="n2o">Nether &rarr; Overworld (× 8)</option></select></label>
+<label>X<input id="cx" type="number" step="1" value="1200"></label>
+<label>Y<input id="cy" type="number" step="1" value="64"></label>
+<label>Z<input id="cz" type="number" step="1" value="-800"></label>
+<button class="pri" id="cgo">Convert</button>
+</div>
+<div class="res" id="cres"></div>
+<p class="small mut" id="cnote"></p>
+<div class="row" style="margin-top:8px"><label>Name<input class="wide" id="wname" placeholder="e.g. Base portal"></label><button id="wsave">Save this pair</button><button id="ccopy">Copy result</button></div>
+</section>
+
+<section class="card" id="ore">
+<h2>Best Y level for each ore</h2>
+<div class="row">
+<label>Ore<select id="oresel"></select></label>
+<label>World generation<select id="era"><option value="modern">1.18 and newer (-64 to 320)</option><option value="legacy">Before 1.18 (0 to 256)</option></select></label>
+</div>
+<div class="res" id="ores"></div>
+<div class="bar" id="bar"><div class="rng" id="rng"></div><div class="best" id="best"></div></div>
+<div class="scale"><span id="smin"></span><span class="mut">green = full range, orange = best Y</span><span id="smax"></span></div>
+<p class="small mut" id="otip"></p>
+<table id="otable"><thead><tr><th>Ore</th><th>Range</th><th>Best Y</th><th>Dimension</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="card" id="chunk">
+<h2>Chunk &amp; region lookup</h2>
+<div class="row">
+<label>X<input id="kx" type="number" step="1" value="1200"></label>
+<label>Z<input id="kz" type="number" step="1" value="-800"></label>
+<button class="pri" id="kgo">Find chunk</button>
+</div>
+<div class="res" id="kres"></div>
+</section>
+
+<section class="card" id="saved">
+<h2>Saved spots</h2>
+<table id="stable"><thead><tr><th>Name</th><th>Overworld</th><th>Nether</th><th></th></tr></thead><tbody></tbody></table>
+<p class="small mut" id="sempty">Nothing saved yet. Convert a coordinate and press "Save this pair".</p>
+<div class="row"><button id="scopy">Copy all</button><button id="sclear">Clear</button></div>
+</section>
+
+<footer>Need seed-exact ore, stronghold and structure coordinates? Try the <a href="https://orefinder.io/" target="_blank" rel="noopener">Minecraft Ore Finder</a>. Y ranges are the published generation ranges; this tool does not read your seed. Not affiliated with Mojang or Microsoft.</footer>
+</div>
+<script>
+(function(){
+var ORES={"coal":{"modern":[0,256,96,null,"overworld"],"legacy":[0,127,64,null,"overworld"]},"iron":{"modern":[-64,256,16,null,"overworld"],"legacy":[0,63,32,null,"overworld"]},"copper":{"modern":[-16,112,48,null,"overworld"]},"gold":{"modern":[-64,32,-16,null,"overworld"],"legacy":[0,31,16,null,"overworld"]},"diamond":{"modern":[-64,16,-59,-53,"overworld"],"legacy":[1,15,11,null,"overworld"]},"lapis":{"modern":[-64,64,0,null,"overworld"],"legacy":[0,30,15,null,"overworld"]},"redstone":{"modern":[-64,16,-59,-53,"overworld"],"legacy":[0,15,8,null,"overworld"]},"emerald":{"modern":[-16,320,232,null,"overworld"],"legacy":[4,32,18,null,"overworld"]},"ancient_debris":{"modern":[8,119,15,14,"nether"],"legacy":[8,119,15,14,"nether"]},"nether_gold":{"modern":[10,114,48,45,"nether"],"legacy":[10,114,48,45,"nether"]},"nether_quartz":{"modern":[10,114,42,null,"nether"],"legacy":[10,114,42,null,"nether"]},"gilded_blackstone":{"modern":[62,88,75,null,"nether"],"legacy":[62,88,75,null,"nether"]},"blackstone":{"modern":[58,92,74,null,"nether"],"legacy":[58,92,74,null,"nether"]}};
+var NAMES={coal:"Coal",iron:"Iron",copper:"Copper",gold:"Gold",diamond:"Diamond",lapis:"Lapis lazuli",redstone:"Redstone",emerald:"Emerald",ancient_debris:"Ancient debris (netherite)",nether_gold:"Nether gold",nether_quartz:"Nether quartz",gilded_blackstone:"Gilded blackstone",blackstone:"Blackstone"};
+var TIPS={diamond:"Dig a branch mine at Y -59; diamonds there are exposed to fewer caves, and Y -53 is a safer practical level above deepslate lava lakes.",ancient_debris:"Strip mine at Y 15 (Y 14 also works for 1x2 tunnels). Ancient debris is blast resistant, so beds and TNT are the quick way to open up a layer.",iron:"Two peaks: Y 16 for common veins and Y 232 in mountain biomes.",gold:"Best at Y -16 in most biomes. Badlands also have extra gold up to Y 256.",emerald:"Emeralds only spawn singly in mountain biomes. Look near Y 232 on the peaks; the real density peak is around Y 90.",redstone:"Redstone is densest at Y -59 and thins out up to Y 16.",lapis:"Lapis peaks at Y 0 and fades towards both ends of the range.",copper:"Copper is commonest near Y 48, especially in dripstone caves.",coal:"Coal is everywhere; Y 96 has the most per chunk, and it is plentiful above Y 136 too.",nether_gold:"Nether gold is spread evenly; Y 48 is a good level for strip mining.",nether_quartz:"Quartz generates throughout the Nether; Y 42 is the middle of the range.",gilded_blackstone:"Found inside bastion remnants and blackstone clusters around Y 62-88.",blackstone:"Blackstone forms patches around Y 58-92."};
+var $=function(i){return document.getElementById(i)};
+var saved=[];try{saved=JSON.parse(localStorage.getItem("oreHelperSaved")||"[]")}catch(e){saved=[]}
+function persist(){try{localStorage.setItem("oreHelperSaved",JSON.stringify(saved))}catch(e){}}
+function num(id){var v=parseInt($(id).value,10);return isNaN(v)?0:v}
+function conv(dir,x,y,z){return dir==="o2n"?{x:Math.floor(x/8),y:y,z:Math.floor(z/8)}:{x:x*8,y:y,z:z*8}}
+function fmt(p){return p.x+" "+p.y+" "+p.z}
+var last=null;
+function doConvert(){
+ var dir=$("dir").value,x=num("cx"),y=num("cy"),z=num("cz"),r=conv(dir,x,y,z);
+ last={dir:dir,from:{x:x,y:y,z:z},to:r};
+ var a=dir==="o2n"?"Overworld":"Nether",b=dir==="o2n"?"Nether":"Overworld";
+ $("cres").innerHTML='<div class="pill"><span>'+a+' (input)</span><b>'+fmt(last.from)+'</b></div><div class="pill"><span>'+b+' (result)</span><b>'+fmt(r)+'</b></div>';
+ var note=dir==="o2n"?"Build the Nether portal near X "+r.x+" Z "+r.z+". Y stays free: pick any height from 1 to 120, below the Nether roof.":"This Nether spot lines up with Overworld X "+r.x+" Z "+r.z+". Nether Y does not change the Overworld Y.";
+ note+=(dir==="o2n"?" Java portals search about 16 blocks around the target in the Nether, so land within that range to link back.":" Coming back, Java searches about 128 blocks around that point in the Overworld.");
+ $("cnote").textContent=note;
+ if(y>128&&dir==="o2n")$("cnote").textContent+=" Note: Overworld Y "+y+" is above the Nether build limit, so use a lower Y there.";
+}
+function ctext(){if(!last)doConvert();return last.dir==="o2n"?"Overworld "+fmt(last.from)+" -> Nether "+fmt(last.to):"Nether "+fmt(last.from)+" -> Overworld "+fmt(last.to)}
+function copy(t){try{navigator.clipboard.writeText(t)}catch(e){}}
+function renderSaved(){
+ var tb=$("stable").querySelector("tbody");tb.innerHTML="";
+ saved.forEach(function(s,i){var tr=document.createElement("tr");
+  [s.name,s.ow,s.ne].forEach(function(t,k){var td=document.createElement("td");td.textContent=t;if(k)td.className="num";tr.appendChild(td)});
+  var td=document.createElement("td");var b=document.createElement("button");b.className="x";b.textContent="\u00d7";b.title="Remove";b.onclick=function(){saved.splice(i,1);persist();renderSaved()};td.appendChild(b);tr.appendChild(td);tb.appendChild(tr)});
+ $("sempty").style.display=saved.length?"none":"block";
+}
+function saveCurrent(){
+ if(!last)doConvert();
+ var ow=last.dir==="o2n"?last.from:last.to,ne=last.dir==="o2n"?last.to:last.from;
+ saved.push({name:$("wname").value.trim()||"Spot "+(saved.length+1),ow:fmt(ow),ne:fmt(ne)});
+ $("wname").value="";persist();renderSaved();
+}
+function renderOre(){
+ var k=$("oresel").value,era=$("era").value,d=ORES[k][era]||ORES[k].modern;
+ var min=d[0],max=d[1],best=d[2],prac=d[3];
+ var html='<div class="pill"><span>Y range</span><b>'+min+' to '+max+'</b></div><div class="pill"><span>Best Y</span><b>'+best+'</b></div>';
+ if(prac!==null)html+='<div class="pill"><span>Practical Y (safer tunnel level)</span><b>'+prac+'</b></div>';
+ html+='<div class="pill"><span>Dimension</span><b>'+(d[4]==="nether"?"Nether":"Overworld")+'</b></div>';
+ $("ores").innerHTML=html;
+ var lo=d[4]==="nether"?0:(era==="modern"?-64:0),hi=d[4]==="nether"?128:(era==="modern"?320:256),span=hi-lo;
+ var l=(min-lo)/span*100,w=(max-min)/span*100,bp=(best-lo)/span*100;
+ var rng=$("rng");rng.style.left=l+"%";rng.style.width=Math.max(w,1)+"%";$("best").style.left=bp+"%";
+ $("smin").textContent="Y "+lo;$("smax").textContent="Y "+hi;
+ $("otip").textContent=(era==="legacy"&&d[4]==="overworld"?"Pre-1.18 worlds use the old 0-256 height. ":"")+(TIPS[k]||"");
+}
+function renderTable(){
+ var tb=$("otable").querySelector("tbody");tb.innerHTML="";var era=$("era").value;
+ Object.keys(ORES).forEach(function(k){var d=ORES[k][era]||ORES[k].modern;var tr=document.createElement("tr");
+  [NAMES[k],d[0]+" to "+d[1],String(d[2]),d[4]==="nether"?"Nether":"Overworld"].forEach(function(t,i){var td=document.createElement("td");td.textContent=t;if(i===1||i===2)td.className="num";tr.appendChild(td)});tb.appendChild(tr)});
+}
+function chunkInfo(){
+ var x=num("kx"),z=num("kz"),cx=Math.floor(x/16),cz=Math.floor(z/16),rx=Math.floor(x/512),rz=Math.floor(z/512);
+ $("kres").innerHTML='<div class="pill"><span>Chunk</span><b>'+cx+', '+cz+'</b></div><div class="pill"><span>Position inside chunk</span><b>'+(((x%16)+16)%16)+', '+(((z%16)+16)%16)+'</b></div><div class="pill"><span>Chunk corner (block X, Z)</span><b>'+(cx*16)+', '+(cz*16)+'</b></div><div class="pill"><span>Region file</span><b>r.'+rx+'.'+rz+'.mca</b></div>';
+}
+var sel=$("oresel");Object.keys(ORES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=NAMES[k];sel.appendChild(o)});
+sel.value="diamond";
+$("cgo").onclick=doConvert;$("kgo").onclick=chunkInfo;$("wsave").onclick=saveCurrent;
+$("ccopy").onclick=function(){copy(ctext())};
+$("scopy").onclick=function(){copy(saved.map(function(s){return s.name+": Overworld "+s.ow+" | Nether "+s.ne}).join("\n"))};
+$("sclear").onclick=function(){saved=[];persist();renderSaved()};
+["dir","cx","cy","cz"].forEach(function(i){$(i).addEventListener("input",doConvert)});
+["kx","kz"].forEach(function(i){$(i).addEventListener("input",chunkInfo)});
+sel.onchange=renderOre;$("era").onchange=function(){renderOre();renderTable()};
+doConvert();renderOre();renderTable();chunkInfo();renderSaved();
+window.__oreHelper={conv:conv};
+})();
+</script>
+</body>
+</html>

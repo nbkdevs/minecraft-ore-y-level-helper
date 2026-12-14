@@ -1,0 +1,72 @@
+{
+  "name": "ore-y-level-nether-helper",
+  "displayName": "Ore Y-Level & Nether Coordinate Helper",
+  "publisher": "nbkdevs",
+  "version": "1.0.0",
+  "description": "Minecraft helper for VS Code: convert Nether and Overworld coordinates, look up the best Y level for every ore, find chunk and region files, and keep saved spots. Works offline.",
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "homepage": "https://orefinder.io/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nbkdevs/minecraft-ore-y-level-helper.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nbkdevs/minecraft-ore-y-level-helper/issues"
+  },
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "minecraft",
+    "ore",
+    "diamond",
+    "nether",
+    "coordinates",
+    "y-level",
+    "mining",
+    "netherite",
+    "modding"
+  ],
+  "galleryBanner": {
+    "color": "#14181f",
+    "theme": "dark"
+  },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "oreHelper",
+          "title": "Ore Y-Level Helper",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "oreHelper": [
+        {
+          "type": "webview",
+          "id": "oreHelper.view",
+          "name": "Ore & Nether Helper"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "oreHelper.open",
+        "title": "Open Helper in Editor",
+        "category": "Ore Helper"
+      },
+      {
+        "command": "oreHelper.convertSelection",
+        "title": "Convert Selected Coordinates (Overworld/Nether)",
+        "category": "Ore Helper"
+      }
+    ]
+  }
+}
